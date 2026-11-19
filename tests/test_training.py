@@ -79,6 +79,9 @@ def test_training_registers_only_the_winner_with_its_data(tmp_path, monkeypatch)
     assert metadata["model"] == metadata["selection"]["winner"]
     assert {r["name"] for r in metadata["references"]} == set(REFERENCES)
     assert all("cv_cost_mae_std" in r for r in metadata["candidates"])
+    assert [d["file"] for d in metadata["training_data"]] == ["train.parquet"]
+    assert metadata["training_data"][0]["rows"] == metadata["train_rows"]
+    assert metadata["drift_reference"]["file"] == "train.parquet"
     client = MlflowClient()
     versions = client.search_model_versions(f"name='{MODEL_NAME}'")
     assert [v.run_id for v in versions] == [metadata["mlflow_run_id"]]
@@ -87,3 +90,11 @@ def test_training_registers_only_the_winner_with_its_data(tmp_path, monkeypatch)
     assert champion.tags["local_version"] == metadata["version"]
     inputs = client.get_run(metadata["mlflow_run_id"]).inputs.dataset_inputs
     assert {i.dataset.name for i in inputs} == {"train.parquet", "validation.parquet"}
+
+
+def test_training_data_must_live_in_the_data_folder(tmp_path):
+    prepare(tmp_path / "data", count=300)
+    outside = tmp_path / "outside.parquet"
+    generate(50, 2).to_parquet(outside)
+    with pytest.raises(ValueError):
+        train(tmp_path / "data", tmp_path / "artifacts", extra_data=outside, quick=True)

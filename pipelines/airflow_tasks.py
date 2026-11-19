@@ -4,9 +4,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-import pandas as pd
-
-from monitoring.drift import assess
+from monitoring.drift import assess, reference_data
 from taller.registry import Registry
 
 from .generate import generate, prepare
@@ -29,9 +27,10 @@ def execute(action, folder):
         factor = float(os.getenv("PRICE_FACTOR", "1.2"))
         if factor not in [1.0, 1.2]:
             raise ValueError("Escenario no admitido")
-        reference = pd.read_parquet(data / "train.parquet")
+        champion = Registry(artifacts / "registry").current()
+        reference, context = reference_data(data, champion)
         current = generate(4000, seed=47, price_factor=factor, offset=100000)
-        return assess(reference, current, artifacts / "reports")
+        return assess(reference, current, artifacts / "reports", context)
     if action == "retrain":
         return run(data, artifacts)
     if action == "record":

@@ -3,10 +3,9 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
-import pandas as pd
 from sklearn.metrics import mean_absolute_error
 
-from monitoring.drift import assess
+from monitoring.drift import assess, reference_data
 from taller.domain import FEATURES
 from taller.registry import Registry
 
@@ -19,11 +18,11 @@ def run(data_folder, artifact_folder):
     registry = Registry(artifacts / "registry")
     old_bundle, old_meta = registry.load()
     fixed_hash = sha256((data / "validation.parquet").read_bytes()).hexdigest()
-    reference = pd.read_parquet(data / "train.parquet")
+    reference, context = reference_data(data, old_meta)
     heldout = generate(4000, seed=47, price_factor=1.2, offset=100000)
     before = old_bundle["model"].predict(heldout[FEATURES])
     before_error = float(mean_absolute_error(heldout.cost_eur, before[:, 0]))
-    monitoring = assess(reference, heldout, artifacts / "reports")
+    monitoring = assess(reference, heldout, artifacts / "reports", context)
     candidate = None
     if monitoring["retraining_requested"]:
         new_orders = generate(20000, seed=44, price_factor=1.2, offset=50000)

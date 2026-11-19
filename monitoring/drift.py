@@ -1,7 +1,9 @@
 import json
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 
+import pandas as pd
 from evidently import DataDefinition, Dataset, Report
 from evidently.metrics import ValueDrift
 from evidently.presets import DataDriftPreset
@@ -9,7 +11,28 @@ from evidently.presets import DataDriftPreset
 from taller.domain import CATEGORICAL, FEATURES, NUMERIC, TARGETS
 
 
-def assess(reference, current, folder):
+def reference_data(data_folder, metadata):
+    """Datos contra los que se mide la deriva: la ventana más reciente con la que
+    se entrenó el modelo en producción, comprobada con su huella.
+
+    Tras reentrenar con precios nuevos, la referencia pasa a ser esa ventana y la
+    siguiente ejecución no vuelve a pedir un reentrenamiento por el mismo cambio.
+    """
+    reference = metadata.get("drift_reference")
+    if reference is None:
+        # Modelos anteriores a este campo: solo conocían el entrenamiento inicial.
+        reference = {"file": "train.parquet", "sha256": None}
+    path = Path(data_folder) / reference["file"]
+    content = path.read_bytes()
+    if reference["sha256"] and sha256(content).hexdigest() != reference["sha256"]:
+        raise ValueError("Los datos de referencia cambiaron después del entrenamiento")
+    return pd.read_parquet(path), {
+        "reference_file": reference["file"],
+        "reference_model_version": metadata["version"],
+    }
+
+
+def assess(reference, current, folder, context=None):
     if len(reference) < 200 or len(current) < 200:
         raise ValueError("Se necesitan al menos 200 observaciones por muestra")
     folder = Path(folder)
@@ -48,6 +71,7 @@ def assess(reference, current, folder):
         "reference_rows": len(reference),
         "current_rows": len(current),
         "synthetic": True,
+        **(context or {}),
     }
     result.save_html(str(folder / "evidently.html"))
     (folder / "evidently.json").write_text(json.dumps(values, default=float, indent=2))

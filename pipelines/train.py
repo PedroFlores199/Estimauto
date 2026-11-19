@@ -194,8 +194,21 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
     training_files = [data / "train.parquet"] + (
         [Path(extra_data)] if extra_data else []
     )
+    if any(path.resolve().parent != data.resolve() for path in training_files):
+        # La deriva localiza los datos del champion por su nombre en esta carpeta.
+        raise ValueError(
+            "Los datos de entrenamiento deben estar en la carpeta de datos"
+        )
     training_frames = [pd.read_parquet(path) for path in training_files]
     sets["train"] = pd.concat(training_frames, ignore_index=True)
+    training_data = [
+        {
+            "file": path.name,
+            "sha256": sha256(path.read_bytes()).hexdigest(),
+            "rows": len(frame),
+        }
+        for path, frame in zip(training_files, training_frames, strict=True)
+    ]
     validation_sha = sha256((data / "validation.parquet").read_bytes()).hexdigest()
     runtime = environment()
     mlflow.set_tracking_uri(
@@ -214,11 +227,11 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
     datasets = [
         (
             mlflow.data.from_pandas(
-                frame, name=path.name, digest=sha256(path.read_bytes()).hexdigest()[:16]
+                frame, name=source["file"], digest=source["sha256"][:16]
             ),
             "training",
         )
-        for path, frame in zip(training_files, training_frames)
+        for source, frame in zip(training_data, training_frames, strict=True)
     ] + [
         (
             mlflow.data.from_pandas(
@@ -328,6 +341,11 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
         "interval_nominal": 0.9,
         "quantiles": quantiles.tolist(),
         "train_rows": len(sets["train"]),
+        "training_data": training_data,
+        # La deriva se mide contra la ventana más reciente con la que se entrenó.
+        "drift_reference": {
+            key: training_data[-1][key] for key in ["file", "sha256", "rows"]
+        },
         "synthetic": True,
         "features": FEATURES,
         "selection": selection,
