@@ -4,8 +4,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm 
 COPY requirements.lock ./
 RUN pip install --no-cache-dir --require-hashes -r requirements.lock && useradd -m app && mkdir /data && chown app:app /data
 COPY taller ./taller
-COPY pipelines ./pipelines
-COPY monitoring ./monitoring
 COPY data/demo ./artifacts
 USER app
 ENV ARTIFACT_DIR=/app/artifacts
@@ -17,6 +15,8 @@ FROM serving AS training
 USER root
 COPY requirements-training.lock ./
 RUN pip install --no-cache-dir --require-hashes -r requirements-training.lock && mkdir -p /workspace/artifacts /workspace/data && chown -R app:app /workspace
+COPY pipelines ./pipelines
+COPY monitoring ./monitoring
 USER app
 ENV MLFLOW_DISABLE_AGENT_HINT=1
 CMD ["python", "-m", "pipelines.train", "--data", "/workspace/data", "--artifacts", "/workspace/artifacts"]
