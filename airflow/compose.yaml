@@ -3,7 +3,7 @@ services:
     image: postgres:17
     environment:
       POSTGRES_USER: airflow
-      POSTGRES_PASSWORD: local-airflow-only
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:-local-airflow-only}
       POSTGRES_DB: airflow
     volumes: ["metadata:/var/lib/postgresql/data"]
     healthcheck:
@@ -15,7 +15,7 @@ services:
       context: ..
       dockerfile: airflow/Dockerfile
     environment:
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:local-airflow-only@postgres/airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:-local-airflow-only}@postgres/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
