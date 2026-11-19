@@ -1,7 +1,10 @@
+from importlib.metadata import PackageNotFoundError
+
 import numpy as np
 import pytest
 from mlflow.tracking import MlflowClient
 
+import pipelines.train as training
 from pipelines.check_training import problems
 from pipelines.generate import generate, prepare
 from pipelines.references import GroupMedianRegressor
@@ -114,3 +117,14 @@ def test_ci_quality_gate_flags_a_degraded_training():
     assert len(problems(worse)) == 2
     uncovered = {**metadata, "test_coverage": {"cost": 0.7}}
     assert len(problems(uncovered)) == 1
+
+
+def test_linux_cpu_build_of_xgboost_is_recorded_with_its_real_name(monkeypatch):
+    def fake_version(name):
+        if name == "xgboost":
+            raise PackageNotFoundError(name)
+        return "3.4.1"
+
+    monkeypatch.setattr(training, "version", fake_version)
+    assert training.installed("xgboost") == ("xgboost-cpu", "3.4.1")
+    assert training.installed("lightgbm") == ("lightgbm", "3.4.1")

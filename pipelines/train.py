@@ -6,7 +6,7 @@ import platform
 import time
 from datetime import UTC, datetime
 from hashlib import sha256
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from uuid import uuid4
 
@@ -171,12 +171,22 @@ def select(reports):
     }
 
 
+def installed(package):
+    """Distribución instalada y su versión; en Linux, XGBoost llega como xgboost-cpu."""
+    for name in [package, package + "-cpu"]:
+        try:
+            return name, version(name)
+        except PackageNotFoundError:
+            continue
+    raise PackageNotFoundError(package)
+
+
 def environment():
     return {
         "python": platform.python_version(),
         "platform": platform.platform(),
         "machine": platform.machine(),
-        **{package: version(package) for package in LIBRARIES},
+        **{package: installed(package)[1] for package in LIBRARIES},
     }
 
 
@@ -301,7 +311,7 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
                     signature=signature,
                     input_example=sets["validation"][FEATURES].head(2),
                     pip_requirements=[
-                        f"{package}=={version(package)}"
+                        "{}=={}".format(*installed(package))
                         for package in ["scikit-learn", "pandas", "xgboost", "lightgbm"]
                     ],
                 )

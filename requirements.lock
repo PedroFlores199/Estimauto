@@ -158,10 +158,7 @@ numpy==2.5.4 \
     #   shap
     #   taller-mlops
     #   xgboost
-nvidia-nccl-cu13==2.32.6 ; sys_platform == 'linux' \
-    --hash=sha256:76e7aad00482092baf01e13e66f441d54c96b5cf1e3f143dee27db7f731d41ba \
-    --hash=sha256:ee63091d0c00f5a0419e04d7f59f6dd6ebd54b14931cb0f9e3a626b91243233d
-    # via xgboost
+    #   xgboost-cpu
 opentelemetry-api==1.45.2 \
     --hash=sha256:2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34 \
     --hash=sha256:d7b0008e21e5fd61cbe7a7f34ca3b6905a78ab677d9bc395e299359c75cda6b4
@@ -433,6 +430,7 @@ scipy==1.18.1 \
     #   scikit-learn
     #   shap
     #   xgboost
+    #   xgboost-cpu
 shap==0.54.1 \
     --hash=sha256:017958eaba102ae405803138f2ec9808b7909e52704c843e47e4967ac7a38270 \
     --hash=sha256:0574520c471ccfccc20f208cbe94170852027e79e36ac34f68fe2152888440a0 \
@@ -504,12 +502,15 @@ uvicorn==0.54.0 \
     --hash=sha256:505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf \
     --hash=sha256:a2e33cbfaa0306f8e6b0c13e0cb89d7d7a2da3e62b90c66e18c33d9807b28620
     # via taller-mlops
-xgboost==3.4.1 \
+xgboost==3.4.1 ; sys_platform != 'linux' \
     --hash=sha256:1ea15f15f661825b6a67d87674fb9604a1abb38dd0d4c5cf0486fc85f5203e83 \
     --hash=sha256:2d30fa513673101f542fdcbd18f30c8f96c064046f798635ac08663e9969f81b \
     --hash=sha256:6968a4c71efdfa859df0dfcad0d99211c95c28c4ffd6aecff46efff77d18026a \
-    --hash=sha256:6adf2afa396da2ae8ed30295b50b99d4712eed9a6e0ce6cfe069290e4335e51f \
-    --hash=sha256:7faaf99de26719c22bfae883a02bd56b5a3c2203122616e563cc72b7191b5c96 \
     --hash=sha256:a7afd7dbace0951c93aa85ffe046e54bc40893f5b51cd3e7991eb157bf9c7c7c \
     --hash=sha256:e9312b30e5679d27c1d8b9ee97e092b964d960a672d5d406d9fb3cd0845c9797
+    # via taller-mlops
+xgboost-cpu==3.4.1 ; sys_platform == 'linux' \
+    --hash=sha256:1f16331f5c6beb2b40fbd4bf2834333062d93c9eb38b76186a5c206841dc1809 \
+    --hash=sha256:47b81860b18056f9425b34fe2905343bc7ee0118122ae09cf2e31c305ed49877 \
+    --hash=sha256:ee0b249eaa962837cdc4e67adfec54567bfe7386337f3c3a3ce5d68909492e81
     # via taller-mlops
