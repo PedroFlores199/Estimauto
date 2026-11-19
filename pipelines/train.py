@@ -17,7 +17,12 @@ from mlflow.tracking import MlflowClient
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_absolute_percentage_error,
+    mean_squared_error,
+    r2_score,
+)
 from sklearn.multioutput import MultiOutputRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
@@ -77,9 +82,14 @@ def estimator(name, quick=False):
 
 
 def metrics(actual, prediction):
+    cost, predicted_cost = actual[:, 0], prediction[:, 0]
     return {
-        "cost_mae": float(mean_absolute_error(actual[:, 0], prediction[:, 0])),
-        "cost_rmse": float(mean_squared_error(actual[:, 0], prediction[:, 0]) ** 0.5),
+        "cost_mae": float(mean_absolute_error(cost, predicted_cost)),
+        "cost_rmse": float(mean_squared_error(cost, predicted_cost) ** 0.5),
+        # Proporción de la varianza del coste que explica el modelo.
+        "cost_r2": float(r2_score(cost, predicted_cost)),
+        # Error relativo medio (0,05 = 5 %); ningún coste generado baja de 130 €.
+        "cost_mape": float(mean_absolute_percentage_error(cost, predicted_cost)),
         "hours_mae": float(mean_absolute_error(actual[:, 1], prediction[:, 1])),
     }
 
