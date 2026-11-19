@@ -46,6 +46,8 @@ with DAG(
 
     prepare = task("prepare_orders", "prepare")
     baseline = task("ensure_baseline_model", "baseline")
+    # Solo en la demo: en producción la API llena el registro de peticiones.
+    traffic = task("simulate_week_of_requests", "traffic")
     drift = task("detect_drift", "drift")
     branch = BranchPythonOperator(
         task_id="decide_retraining", python_callable=choose_path
@@ -53,4 +55,4 @@ with DAG(
     retrain = task("retrain_and_gate", "retrain")
     skip = EmptyOperator(task_id="skip_retraining")
     record = task("record_result", "record", trigger_rule="none_failed_min_one_success")
-    prepare >> baseline >> drift >> branch >> [retrain, skip] >> record
+    prepare >> baseline >> traffic >> drift >> branch >> [retrain, skip] >> record

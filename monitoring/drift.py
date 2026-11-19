@@ -37,9 +37,12 @@ def assess(reference, current, folder, context=None):
         raise ValueError("Se necesitan al menos 200 observaciones por muestra")
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    columns = FEATURES + TARGETS
+    # Las peticiones registradas no traen el importe real; solo se comparan
+    # los objetivos cuando están en las dos muestras.
+    targets = [t for t in TARGETS if t in reference and t in current]
+    columns = FEATURES + targets
     definition = DataDefinition(
-        numerical_columns=NUMERIC + TARGETS, categorical_columns=CATEGORICAL
+        numerical_columns=NUMERIC + targets, categorical_columns=CATEGORICAL
     )
     ref = Dataset.from_pandas(reference[columns], data_definition=definition)
     cur = Dataset.from_pandas(current[columns], data_definition=definition)

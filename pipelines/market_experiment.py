@@ -3,59 +3,53 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
-from sklearn.metrics import mean_absolute_error
-
-from monitoring.drift import assess, reference_data
-from taller.domain import FEATURES
 from taller.registry import Registry
 
-from .generate import generate
-from .train import train
+from .lifecycle import (
+    RECENT_SEED,
+    TRAFFIC_SEED,
+    detect_drift,
+    evaluate,
+    retrain,
+    simulate_traffic,
+)
 
 
-def run(data_folder, artifact_folder):
+def run(data_folder, artifact_folder, price_factor=1.2):
+    """Una semana del ciclo, de principio a fin, con el escenario de mercado.
+
+    Llegan las peticiones de la semana, se mide la deriva contra los datos del
+    champion, se reentrena solo si hace falta y, con las facturas de esas mismas
+    órdenes, se compara el error antes y después.
+    """
     data, artifacts = Path(data_folder), Path(artifact_folder)
-    registry = Registry(artifacts / "registry")
-    old_bundle, old_meta = registry.load()
     fixed_hash = sha256((data / "validation.parquet").read_bytes()).hexdigest()
-    reference, context = reference_data(data, old_meta)
-    heldout = generate(4000, seed=47, price_factor=1.2, offset=100000)
-    before = old_bundle["model"].predict(heldout[FEATURES])
-    before_error = float(mean_absolute_error(heldout.cost_eur, before[:, 0]))
-    monitoring = assess(reference, heldout, artifacts / "reports", context)
+    before = Registry(artifacts / "registry").current()["version"]
+    traffic = simulate_traffic(artifacts, price_factor)
+    monitoring = detect_drift(data, artifacts)
     candidate = None
     if monitoring["retraining_requested"]:
-        new_orders = generate(20000, seed=44, price_factor=1.2, offset=50000)
-        path = data / "market-training.parquet"
-        new_orders.to_parquet(path, index=False)
-        assert not set(new_orders.order_id) & set(heldout.order_id)
-        candidate = train(data, artifacts, extra_data=path)
-    current, current_meta = registry.load()
-    after = current["model"].predict(heldout[FEATURES])
-    after_error = float(mean_absolute_error(heldout.cost_eur, after[:, 0]))
-    assert sha256((data / "validation.parquet").read_bytes()).hexdigest() == fixed_hash
+        candidate = retrain(data, artifacts, price_factor)
+    evaluation = evaluate(artifacts, before, price_factor)
+    if sha256((data / "validation.parquet").read_bytes()).hexdigest() != fixed_hash:
+        raise ValueError("La validación fija cambió durante el experimento")
     report = {
         "synthetic": True,
-        "scenario": "Parts component prices +20%; labor rates unchanged",
-        "evaluation_rows": len(heldout),
-        "heldout_seed": 47,
-        "retraining_seed": 44,
+        "scenario": f"Parts component prices x{price_factor}; labor rates unchanged",
+        "price_factor": price_factor,
+        "traffic": traffic,
+        "evaluation_rows": evaluation["evaluation_rows"],
+        "heldout_seed": TRAFFIC_SEED,
+        "retraining_seed": RECENT_SEED,
         "heldout_not_used_for_training": True,
         "fixed_validation_unchanged": True,
         "fixed_validation_sha256": fixed_hash,
         "drift": monitoring,
-        "before": {
-            "version": old_meta["version"],
-            "validation_mae": old_meta["validation_cost_mae"],
-            "current_market_cost_mae": before_error,
-        },
-        "after": {
-            "version": current_meta["version"],
-            "validation_mae": current_meta["validation_cost_mae"],
-            "current_market_cost_mae": after_error,
-        },
+        "retrained": candidate is not None,
+        "before": evaluation["before"],
+        "after": evaluation["after"],
         "promoted": bool(candidate and candidate["promoted"]),
-        "improvement_pct": (before_error - after_error) / before_error * 100,
+        "improvement_pct": evaluation["improvement_pct"],
     }
     (artifacts / "market-experiment.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))
@@ -66,5 +60,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--data", default="data")
     p.add_argument("--artifacts", default="artifacts")
+    p.add_argument("--price-factor", type=float, default=1.2)
     a = p.parse_args()
-    run(a.data, a.artifacts)
+    run(a.data, a.artifacts, a.price_factor)
