@@ -1,13 +1,14 @@
 import argparse
-from datetime import datetime, timezone
 import json
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
 
 from monitoring.drift import assess
 from taller.registry import Registry
+
 from .generate import generate, prepare
 from .market_experiment import run
 from .train import train
@@ -37,7 +38,7 @@ def execute(action, folder):
         current = Registry(artifacts / "registry").current()
         drift = json.loads((artifacts / "reports/drift-summary.json").read_text())
         result = {
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
             "model_version": current["version"],
             "drift_detected": drift["retraining_requested"],
             "synthetic": True,

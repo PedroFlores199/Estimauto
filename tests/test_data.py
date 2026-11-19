@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
-from pipelines.generate import generate, fixed_splits, stress_holdout
+
+from pipelines.generate import fixed_splits, generate, stress_holdout
 from taller.domain import BRANDS, FEATURES, TARGETS
 from taller.registry import Registry
 

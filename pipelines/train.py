@@ -1,17 +1,19 @@
 import argparse
-from datetime import datetime, timezone
-from hashlib import sha256
 import json
-from importlib.metadata import version
 import os
-from pathlib import Path
 import time
+from datetime import UTC, datetime
+from hashlib import sha256
+from importlib.metadata import version
+from pathlib import Path
 from uuid import uuid4
+
 import mlflow
-from mlflow.models import infer_signature
-from mlflow.tracking import MlflowClient
 import numpy as np
 import pandas as pd
+from lightgbm import LGBMRegressor
+from mlflow.models import infer_signature
+from mlflow.tracking import MlflowClient
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
@@ -20,9 +22,10 @@ from sklearn.multioutput import MultiOutputRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from xgboost import XGBRegressor
-from lightgbm import LGBMRegressor
-from taller.domain import FEATURES, CATEGORICAL, NUMERIC, TARGETS
+
+from taller.domain import CATEGORICAL, FEATURES, NUMERIC, TARGETS
 from taller.registry import Registry
+
 from .generate import prepare
 
 
@@ -173,10 +176,8 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
         <= np.maximum(np.abs(test_prediction), [50.0, 0.5]) * quantiles
     ).mean(axis=0)
     metadata = {
-        "version": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
-        + "_"
-        + uuid4().hex[:8],
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "version": datetime.now(UTC).strftime("%Y%m%dT%H%M%S") + "_" + uuid4().hex[:8],
+        "created_at": datetime.now(UTC).isoformat(),
         "model": winner["name"],
         "mlflow_run_id": winner["run_id"],
         "validation_cost_mae": winner["cost_mae"],

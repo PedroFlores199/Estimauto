@@ -1,13 +1,13 @@
 import argparse
-from collections import Counter
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
-from threading import Event, Thread
 import time
+from collections import Counter
+from datetime import UTC, datetime
+from pathlib import Path
+from threading import Event, Thread
 
 import httpx
 
@@ -148,7 +148,7 @@ def main():
                         )
                         response.raise_for_status()
                         successful.append(response.json()["model_version"])
-                    except Exception as error:
+                    except (httpx.HTTPError, ValueError, KeyError) as error:
                         failures.append(str(error))
                     index += 1
                     time.sleep(0.1)
@@ -181,7 +181,7 @@ def main():
             kubectl, "-n", "taller", "get", "pods", "-o", "json", capture_output=True
         ).stdout
         report = {
-            "at": datetime.now(timezone.utc).isoformat(),
+            "at": datetime.now(UTC).isoformat(),
             "environment": "Kind on local Docker",
             "canary_requests": args.requests,
             "warmup_lanes": dict(warmup),

@@ -1,9 +1,10 @@
-from hashlib import sha256
 import json
-from pathlib import Path
 import re
-from filelock import FileLock
+from hashlib import sha256
+from pathlib import Path
+
 import joblib
+from filelock import FileLock
 
 
 class Registry:

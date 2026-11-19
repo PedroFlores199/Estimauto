@@ -1,10 +1,12 @@
 import argparse
-from hashlib import sha256
 import json
+from hashlib import sha256
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from taller.domain import BRANDS, BRAND_FACTOR, TASKS, PARTS, REGIONS
+
+from taller.domain import BRAND_FACTOR, BRANDS, PARTS, REGIONS, TASKS
 
 
 def generate(count=50000, seed=42, price_factor=1.0, offset=0):

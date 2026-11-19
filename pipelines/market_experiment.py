@@ -1,12 +1,15 @@
 import argparse
-from hashlib import sha256
 import json
+from hashlib import sha256
 from pathlib import Path
+
 import pandas as pd
 from sklearn.metrics import mean_absolute_error
+
+from monitoring.drift import assess
 from taller.domain import FEATURES
 from taller.registry import Registry
-from monitoring.drift import assess
+
 from .generate import generate
 from .train import train
 

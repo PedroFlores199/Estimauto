@@ -1,10 +1,12 @@
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
-from evidently import Dataset, DataDefinition, Report
+
+from evidently import DataDefinition, Dataset, Report
 from evidently.metrics import ValueDrift
 from evidently.presets import DataDriftPreset
-from taller.domain import FEATURES, CATEGORICAL, NUMERIC, TARGETS
+
+from taller.domain import CATEGORICAL, FEATURES, NUMERIC, TARGETS
 
 
 def assess(reference, current, folder):
@@ -36,7 +38,7 @@ def assess(reference, current, folder):
     )
     detected = pvalue < 0.01 and abs(mean_ratio - 1) > 0.1
     summary = {
-        "at": datetime.now(timezone.utc).isoformat(),
+        "at": datetime.now(UTC).isoformat(),
         "critical_feature": "parts_price_index",
         "ks_pvalue": pvalue,
         "practical_mean_shift": mean_ratio - 1,

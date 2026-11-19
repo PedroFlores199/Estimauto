@@ -1,11 +1,13 @@
 from pathlib import Path
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 import taller.main as api
 from taller.predict import Estimator
-from taller.router import app as router, lane
+from taller.router import app as router
+from taller.router import lane
 
 REFERENCE = {
     "brand": "Seat",

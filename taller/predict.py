@@ -1,8 +1,10 @@
 from threading import RLock
+
 import numpy as np
 import pandas as pd
 import shap
-from .domain import FEATURES, CATEGORICAL
+
+from .domain import CATEGORICAL, FEATURES
 from .registry import Registry
 
 

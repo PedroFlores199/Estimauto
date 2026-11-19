@@ -1,15 +1,17 @@
-from datetime import date
 import json
 import os
-from pathlib import Path
 import time
+from datetime import date
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field, model_validator
-from .domain import BRANDS, TASKS, PARTS, REGIONS
+
+from .domain import BRANDS, PARTS, REGIONS, TASKS
 from .predict import Estimator
 
 ARTIFACTS = Path(os.getenv("ARTIFACT_DIR", "artifacts"))

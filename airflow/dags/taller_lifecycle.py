@@ -1,11 +1,11 @@
-from datetime import datetime, timedelta, timezone
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from airflow.sdk import DAG, Param
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.providers.standard.operators.python import BranchPythonOperator
+from airflow.sdk import DAG, Param
 
 
 def choose_path():
@@ -18,7 +18,7 @@ def choose_path():
 with DAG(
     dag_id="taller_model_lifecycle",
     description="Deriva, reentrenamiento y promoción con validación fija",
-    start_date=datetime(2026, 11, 1, tzinfo=timezone.utc),
+    start_date=datetime(2026, 11, 1, tzinfo=UTC),
     schedule="@weekly",
     catchup=False,
     is_paused_upon_creation=True,
