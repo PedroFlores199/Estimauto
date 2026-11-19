@@ -17,8 +17,12 @@ from .prediction_log import PredictionLog
 
 ARTIFACTS = Path(os.getenv("ARTIFACT_DIR", "artifacts"))
 estimator = Estimator(ARTIFACTS / "registry", os.getenv("MODEL_VERSION"))
-REQUESTS = Counter("taller_predictions_total", "Predicciones emitidas")
-LATENCY = Histogram("taller_prediction_seconds", "Duración de predicción")
+REQUESTS = Counter(
+    "taller_predictions_total", "Predicciones emitidas", ["model_version"]
+)
+LATENCY = Histogram(
+    "taller_prediction_seconds", "Duración de predicción", ["model_version"]
+)
 LOG_ERRORS = Counter(
     "taller_prediction_log_errors_total", "Predicciones que no se pudieron guardar"
 )
@@ -113,8 +117,8 @@ async def predict(body: Repair):
         result = await run_in_threadpool(estimator.predict, features)
     except FileNotFoundError:
         raise HTTPException(503, "Modelo todavía no disponible")
-    REQUESTS.inc()
-    LATENCY.observe(time.perf_counter() - started)
+    REQUESTS.labels(result["model_version"]).inc()
+    LATENCY.labels(result["model_version"]).observe(time.perf_counter() - started)
     if prediction_log:
         try:
             await run_in_threadpool(

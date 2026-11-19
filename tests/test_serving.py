@@ -185,3 +185,9 @@ def test_api_records_each_prediction_for_drift_monitoring(
     assert {name: row[name] for name in sent} == sent
     assert row.labor_rate_eur == REGIONS[REFERENCE["region"]]
     assert row.parts_price_index == 1.0
+
+
+def test_api_metrics_are_labelled_with_the_model_version(client):
+    version = client.post("/api/predict", json=REFERENCE).json()["model_version"]
+    text = client.get("/metrics").text
+    assert f'taller_predictions_total{{model_version="{version}"}}' in text
