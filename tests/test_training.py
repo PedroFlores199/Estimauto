@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 from mlflow.tracking import MlflowClient
 
+from pipelines.check_training import problems
 from pipelines.generate import generate, prepare
 from pipelines.references import GroupMedianRegressor
 from pipelines.train import MODEL_NAME, REFERENCES, metrics, select, train
@@ -98,3 +99,18 @@ def test_training_data_must_live_in_the_data_folder(tmp_path):
     generate(50, 2).to_parquet(outside)
     with pytest.raises(ValueError):
         train(tmp_path / "data", tmp_path / "artifacts", extra_data=outside, quick=True)
+
+
+def test_ci_quality_gate_flags_a_degraded_training():
+    metadata = {
+        "model": "lightgbm",
+        "validation_cost_mae": 30.0,
+        "test_metrics": {"cost_mae": 31.0},
+        "test_coverage": {"cost": 0.91},
+        "references": [{"name": "ridge", "cost_mae": 40.0}],
+    }
+    assert problems(metadata) == []
+    worse = {**metadata, "validation_cost_mae": 38.0, "test_metrics": {"cost_mae": 45}}
+    assert len(problems(worse)) == 2
+    uncovered = {**metadata, "test_coverage": {"cost": 0.7}}
+    assert len(problems(uncovered)) == 1
