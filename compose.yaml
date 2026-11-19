@@ -6,6 +6,9 @@ services:
     ports: ["127.0.0.1:5105:8000"]
     read_only: true
     tmpfs: ["/tmp"]
+    environment:
+      PREDICTION_LOG_DIR: /data/predictions
+    volumes: ["predictions:/data"]
     restart: unless-stopped
   train:
     build:
@@ -30,3 +33,4 @@ services:
     command: ["mlflow", "server", "--backend-store-uri", "sqlite:////workspace/artifacts/mlflow.db", "--host", "0.0.0.0", "--port", "5000", "--allowed-hosts", "localhost:5115,127.0.0.1:5115"]
 volumes:
   training:
+  predictions:

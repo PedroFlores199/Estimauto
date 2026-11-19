@@ -6,7 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import taller.main as api
+from taller.domain import FEATURES, REGIONS
 from taller.predict import Estimator
+from taller.prediction_log import PredictionLog
 from taller.router import MAX_BODY_BYTES, lane, limited_body
 from taller.router import app as router
 
@@ -166,3 +168,20 @@ def test_body_limit_stops_reading_as_soon_as_it_is_exceeded():
     assert chunked.read == MAX_BODY_BYTES // 4096 + 1
     small = StreamingRequest({}, [b"{}"])
     assert asyncio.run(limited_body(small)) == b"{}"
+
+
+def test_api_records_each_prediction_for_drift_monitoring(
+    client, monkeypatch, tmp_path
+):
+    log = PredictionLog(tmp_path)
+    monkeypatch.setattr(api, "prediction_log", log)
+    result = client.post("/api/predict", json=REFERENCE).json()
+    window = log.window()
+    assert len(window) == 1
+    row = window.iloc[0]
+    assert row.model_version == result["model_version"]
+    assert row.source == "api"
+    sent = {name: value for name, value in REFERENCE.items() if name in FEATURES}
+    assert {name: row[name] for name in sent} == sent
+    assert row.labor_rate_eur == REGIONS[REFERENCE["region"]]
+    assert row.parts_price_index == 1.0

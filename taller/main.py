@@ -13,11 +13,21 @@ from pydantic import BaseModel, Field, model_validator
 
 from .domain import BRANDS, PARTS, REGIONS, TASKS
 from .predict import Estimator
+from .prediction_log import PredictionLog
 
 ARTIFACTS = Path(os.getenv("ARTIFACT_DIR", "artifacts"))
 estimator = Estimator(ARTIFACTS / "registry", os.getenv("MODEL_VERSION"))
 REQUESTS = Counter("taller_predictions_total", "Predicciones emitidas")
 LATENCY = Histogram("taller_prediction_seconds", "Duración de predicción")
+LOG_ERRORS = Counter(
+    "taller_prediction_log_errors_total", "Predicciones que no se pudieron guardar"
+)
+# Sin PREDICTION_LOG_DIR no se guarda nada (contenedor de solo lectura).
+prediction_log = (
+    PredictionLog(os.environ["PREDICTION_LOG_DIR"])
+    if os.getenv("PREDICTION_LOG_DIR")
+    else None
+)
 app = FastAPI(title="TallerMLOps", version="1.0.0")
 STATIC = Path(__file__).parent / "static"
 STATIC.mkdir(exist_ok=True)
@@ -98,12 +108,23 @@ def model():
 @app.post("/api/predict")
 async def predict(body: Repair):
     started = time.perf_counter()
+    features = body.features()
     try:
-        result = await run_in_threadpool(estimator.predict, body.features())
+        result = await run_in_threadpool(estimator.predict, features)
     except FileNotFoundError:
         raise HTTPException(503, "Modelo todavía no disponible")
     REQUESTS.inc()
     LATENCY.observe(time.perf_counter() - started)
+    if prediction_log:
+        try:
+            await run_in_threadpool(
+                prediction_log.append,
+                features,
+                {"cost_eur": result["cost_eur"], "labor_hours": result["labor_hours"]},
+                result["model_version"],
+            )
+        except OSError:
+            LOG_ERRORS.inc()
     return {**result, "latency_ms": round((time.perf_counter() - started) * 1000, 2)}
 
 
