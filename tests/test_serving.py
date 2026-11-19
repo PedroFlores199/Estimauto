@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 
 import httpx
@@ -6,8 +7,8 @@ from fastapi.testclient import TestClient
 
 import taller.main as api
 from taller.predict import Estimator
+from taller.router import MAX_BODY_BYTES, lane, limited_body
 from taller.router import app as router
-from taller.router import lane
 
 REFERENCE = {
     "brand": "Seat",
@@ -104,3 +105,64 @@ def test_canary_failure_falls_back_to_champion():
     assert response.headers["X-Canary-Fallback"] == "true"
     assert response.headers["X-Model-Lane"] == "champion"
     assert len(calls) == 2
+
+
+class RecordingClient:
+    def __init__(self):
+        self.calls = []
+
+    async def request(self, method, url, **kwargs):
+        self.calls.append(url)
+        return httpx.Response(200, json={"model_version": "champion"})
+
+
+def test_router_only_forwards_published_routes():
+    upstream = RecordingClient()
+    with TestClient(router) as client:
+        router.state.client = upstream
+        response = client.get("/api/admin")
+    assert response.status_code == 404
+    assert upstream.calls == []
+
+
+def test_router_rejects_bodies_over_the_limit():
+    upstream = RecordingClient()
+    large = b"x" * (MAX_BODY_BYTES + 1)
+
+    def chunks():
+        for start in range(0, len(large), 4096):
+            yield large[start : start + 4096]
+
+    with TestClient(router) as client:
+        router.state.client = upstream
+        declared = client.post("/api/predict", content=large)
+        streamed = client.post("/api/predict", content=chunks())
+        allowed = client.post("/api/predict", json=REFERENCE)
+    assert declared.status_code == 413
+    assert streamed.status_code == 413
+    assert "content-length" not in streamed.request.headers
+    assert allowed.status_code == 200
+    assert len(upstream.calls) == 1
+
+
+class StreamingRequest:
+    def __init__(self, headers, chunks):
+        self.headers = headers
+        self.chunks = chunks
+        self.read = 0
+
+    async def stream(self):
+        for chunk in self.chunks:
+            self.read += 1
+            yield chunk
+
+
+def test_body_limit_stops_reading_as_soon_as_it_is_exceeded():
+    declared = StreamingRequest({"content-length": str(10**9)}, [b"x"] * 10)
+    assert asyncio.run(limited_body(declared)) is None
+    assert declared.read == 0
+    chunked = StreamingRequest({}, [b"x" * 4096] * 1000)
+    assert asyncio.run(limited_body(chunked)) is None
+    assert chunked.read == MAX_BODY_BYTES // 4096 + 1
+    small = StreamingRequest({}, [b"{}"])
+    assert asyncio.run(limited_body(small)) == b"{}"

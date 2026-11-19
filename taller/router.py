@@ -12,6 +12,7 @@ CHALLENGER = os.getenv("CHALLENGER_URL", "http://challenger:8000")
 WEIGHT = int(os.getenv("CHALLENGER_PERCENT", "10"))
 if not 0 <= WEIGHT <= 100:
     raise ValueError("El porcentaje debe estar entre cero y cien")
+MAX_BODY_BYTES = 20000
 
 
 def lane(identifier, weight=WEIGHT):
@@ -20,6 +21,19 @@ def lane(identifier, weight=WEIGHT):
         if int(sha256(identifier.encode()).hexdigest()[:8], 16) % 100 < weight
         else "champion"
     )
+
+
+async def limited_body(request, limit=MAX_BODY_BYTES):
+    """Lee el cuerpo sin pasar del límite; devuelve None si lo supera."""
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        return None
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            return None
+    return bytes(body)
 
 
 @asynccontextmanager
@@ -55,8 +69,8 @@ async def proxy(path: str, request: Request):
         if selected == "challenger"
         else ["champion", "champion"]
     )
-    body = await request.body()
-    if len(body) > 20000:
+    body = await limited_body(request)
+    if body is None:
         return JSONResponse({"detail": "Solicitud demasiado grande"}, status_code=413)
     for target in targets:
         try:
