@@ -1,9 +1,10 @@
 import numpy as np
 import pytest
+from mlflow.tracking import MlflowClient
 
-from pipelines.generate import generate
+from pipelines.generate import generate, prepare
 from pipelines.references import GroupMedianRegressor
-from pipelines.train import metrics, select
+from pipelines.train import MODEL_NAME, REFERENCES, metrics, select, train
 from taller.domain import FEATURES, TARGETS
 
 
@@ -68,3 +69,21 @@ def test_selection_keeps_the_best_when_the_gap_exceeds_the_noise():
     winner, selection = select(reports)
     assert winner["name"] == "lightgbm"
     assert selection["tied"] == ["lightgbm"]
+
+
+def test_training_registers_only_the_winner_with_its_data(tmp_path, monkeypatch):
+    monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
+    prepare(tmp_path / "data", count=1500)
+    metadata = train(tmp_path / "data", tmp_path / "artifacts", quick=True)
+    assert metadata["promoted"]
+    assert metadata["model"] == metadata["selection"]["winner"]
+    assert {r["name"] for r in metadata["references"]} == set(REFERENCES)
+    assert all("cv_cost_mae_std" in r for r in metadata["candidates"])
+    client = MlflowClient()
+    versions = client.search_model_versions(f"name='{MODEL_NAME}'")
+    assert [v.run_id for v in versions] == [metadata["mlflow_run_id"]]
+    champion = client.get_model_version_by_alias(MODEL_NAME, "champion")
+    assert int(champion.version) == metadata["mlflow_model_version"]
+    assert champion.tags["local_version"] == metadata["version"]
+    inputs = client.get_run(metadata["mlflow_run_id"]).inputs.dataset_inputs
+    assert {i.dataset.name for i in inputs} == {"train.parquet", "validation.parquet"}

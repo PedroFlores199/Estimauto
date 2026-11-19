@@ -80,7 +80,9 @@ docker compose --profile training run --rm market
 docker compose --profile tracking up -d mlflow
 ```
 
-MLflow: **http://localhost:5115**. Estos comandos generan un historial nuevo en el volumen `training`. La API inicial usa los checkpoints incluidos; para servir el modelo recién entrenado, montar su carpeta de artefactos y configurar `ARTIFACT_DIR`. La captura de abajo muestra la ejecución original, con sus métricas y registros reales.
+MLflow: **http://localhost:5115**. Estos comandos generan un historial nuevo en el volumen `training`. La API inicial usa los checkpoints incluidos; para servir el modelo recién entrenado, montar su carpeta de artefactos y configurar `ARTIFACT_DIR`. La captura de abajo muestra la ejecución original, con sus métricas y registros reales; entonces se registraban los tres candidatos.
+
+Hay dos registros y manda el local (`registry/production.json`): es lo que carga el servicio, funciona sin servidor dentro de la imagen y contiene la puerta de promoción y las huellas. MLflow guarda todas las ejecuciones con sus datos de entrada, registra solo el ganador de cada entrenamiento y le pone el alias `champion` cuando el registro local lo promueve.
 
 ![Modelo y métricas reales en MLflow](docs/mlflow.jpg)
 

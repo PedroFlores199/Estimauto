@@ -44,6 +44,7 @@ from .references import GroupMedianRegressor
 CANDIDATES = ["random_forest", "xgboost", "lightgbm"]
 REFERENCES = ["median", "group_median", "ridge"]
 CV_FOLDS = 5
+MODEL_NAME = "TallerRepairEstimator"
 LIBRARIES = ["scikit-learn", "pandas", "numpy", "xgboost", "lightgbm"]
 
 
@@ -190,10 +191,11 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
         name: pd.read_parquet(data / (name + ".parquet"))
         for name in ["train", "calibration", "validation", "test"]
     }
-    if extra_data:
-        sets["train"] = pd.concat(
-            [sets["train"], pd.read_parquet(extra_data)], ignore_index=True
-        )
+    training_files = [data / "train.parquet"] + (
+        [Path(extra_data)] if extra_data else []
+    )
+    training_frames = [pd.read_parquet(path) for path in training_files]
+    sets["train"] = pd.concat(training_frames, ignore_index=True)
     validation_sha = sha256((data / "validation.parquet").read_bytes()).hexdigest()
     runtime = environment()
     mlflow.set_tracking_uri(
@@ -208,6 +210,25 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
             artifact_location=(artifacts / "mlflow-runs").resolve().as_uri(),
         )
     mlflow.set_experiment("TallerMLOps")
+    # Con qué datos se entrenó y validó cada ejecución, identificados por su huella.
+    datasets = [
+        (
+            mlflow.data.from_pandas(
+                frame, name=path.name, digest=sha256(path.read_bytes()).hexdigest()[:16]
+            ),
+            "training",
+        )
+        for path, frame in zip(training_files, training_frames)
+    ] + [
+        (
+            mlflow.data.from_pandas(
+                sets["validation"],
+                name="validation.parquet",
+                digest=validation_sha[:16],
+            ),
+            "validation",
+        )
+    ]
     reports = []
     trained = {}
     for name in REFERENCES + CANDIDATES:
@@ -222,6 +243,8 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
                     "python_version": runtime["python"],
                 }
             )
+            for dataset, context in datasets:
+                mlflow.log_input(dataset, context=context)
             model = estimator(name, quick)
             tick = time.perf_counter()
             cv = cross_validated(model, sets["train"])
@@ -264,7 +287,6 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
                     serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
                     signature=signature,
                     input_example=sets["validation"][FEATURES].head(2),
-                    registered_model_name="TallerRepairEstimator",
                     pip_requirements=[
                         f"{package}=={version(package)}"
                         for package in ["scikit-learn", "pandas", "xgboost", "lightgbm"]
@@ -278,6 +300,8 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
             print(json.dumps(report), flush=True)
     winner, selection = select(reports)
     model = trained[winner["name"]]
+    # Al registro de MLflow solo va el candidato que se propone para producción.
+    registered = mlflow.register_model(winner["model_uri"], MODEL_NAME)
     calibration_prediction = model.predict(sets["calibration"][FEATURES])
     actual = sets["calibration"][TARGETS].to_numpy()
     scales = np.maximum(np.abs(calibration_prediction), np.array([50.0, 0.5]))
@@ -296,6 +320,7 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
         "created_at": datetime.now(UTC).isoformat(),
         "model": winner["name"],
         "mlflow_run_id": winner["run_id"],
+        "mlflow_model_version": int(registered.version),
         "validation_cost_mae": winner["cost_mae"],
         "validation_sha256": validation_sha,
         "test_metrics": test_score,
@@ -322,13 +347,16 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
     metadata["promoted"] = promoted
     metadata["pipeline_seconds"] = round(time.perf_counter() - started, 2)
     (artifacts / "latest-training.json").write_text(json.dumps(metadata, indent=2))
+    # Manda el registro local (lo que carga el servicio); MLflow refleja su decisión.
+    client = MlflowClient()
+    client.set_model_version_tag(
+        MODEL_NAME, registered.version, "local_version", metadata["version"]
+    )
+    client.set_model_version_tag(
+        MODEL_NAME, registered.version, "promoted", str(promoted).lower()
+    )
     if promoted:
-        client = MlflowClient()
-        versions = client.search_model_versions("name='TallerRepairEstimator'")
-        match = next(v for v in versions if v.run_id == winner["run_id"])
-        client.set_registered_model_alias(
-            "TallerRepairEstimator", "champion", match.version
-        )
+        client.set_registered_model_alias(MODEL_NAME, "champion", registered.version)
     print(
         json.dumps(
             {
