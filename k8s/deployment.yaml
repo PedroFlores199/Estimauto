@@ -31,7 +31,7 @@ spec:
               exec:
                 command: [python, -c, 'import time; time.sleep(5)']
           env:
-            - {name: MODEL_VERSION, value: 20261115T222229_07061fb7}
+            - {name: MODEL_VERSION, value: 20261119T215026_2a602815}
           resources:
             requests: {memory: 350Mi, cpu: 100m}
             limits: {memory: 700Mi, cpu: '1'}
@@ -73,7 +73,7 @@ spec:
               exec:
                 command: [python, -c, 'import time; time.sleep(5)']
           env:
-            - {name: MODEL_VERSION, value: 20261115T222848_1f945185}
+            - {name: MODEL_VERSION, value: 20261119T215206_e3d1574d}
           resources:
             requests: {memory: 350Mi, cpu: 100m}
             limits: {memory: 700Mi, cpu: '1'}

@@ -1,0 +1,49 @@
+{
+  "synthetic": true,
+  "scenario": "Parts component prices x1.2; labor rates unchanged",
+  "price_factor": 1.2,
+  "traffic": {
+    "rows": 4000,
+    "price_factor": 1.2,
+    "model_version": "20261119T215206_e3d1574d"
+  },
+  "evaluation_rows": 4000,
+  "heldout_seed": 47,
+  "retraining_seed": 44,
+  "heldout_not_used_for_training": true,
+  "fixed_validation_unchanged": true,
+  "fixed_validation_sha256": "80a48c0806afbba9ef2fde85e7e23331452791a6a408c051d475d0ef6c90cf7f",
+  "drift": {
+    "at": "2026-11-19T21:52:24.415020+00:00",
+    "critical_feature": "parts_price_index",
+    "ks_pvalue": 0.11207183618427119,
+    "practical_mean_shift": 0.0004991648604970589,
+    "statistical_threshold": 0.01,
+    "practical_threshold": 0.1,
+    "retraining_requested": false,
+    "reference_rows": 20000,
+    "current_rows": 8000,
+    "synthetic": true,
+    "reference_file": "market-training-1.20.parquet",
+    "reference_model_version": "20261119T215206_e3d1574d",
+    "window_days": 7,
+    "window_sources": {
+      "simulated": 8000
+    }
+  },
+  "retrained": false,
+  "before": {
+    "version": "20261119T215206_e3d1574d",
+    "model": "lightgbm",
+    "validation_mae": 18.81625195807088,
+    "current_market_cost_mae": 19.704046673556
+  },
+  "after": {
+    "version": "20261119T215206_e3d1574d",
+    "model": "lightgbm",
+    "validation_mae": 18.81625195807088,
+    "current_market_cost_mae": 19.704046673556
+  },
+  "promoted": false,
+  "improvement_pct": 0.0
+}

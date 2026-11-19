@@ -1,0 +1,195 @@
+{
+  "version": "20261119T215026_2a602815",
+  "created_at": "2026-11-19T21:50:26.293601+00:00",
+  "model": "lightgbm",
+  "mlflow_run_id": "4564eedac056469f8316eae555dde3ec",
+  "mlflow_model_version": 1,
+  "validation_cost_mae": 24.197839991755167,
+  "validation_sha256": "80a48c0806afbba9ef2fde85e7e23331452791a6a408c051d475d0ef6c90cf7f",
+  "test_metrics": {
+    "cost_mae": 23.52946124963992,
+    "cost_rmse": 40.87337934199089,
+    "cost_r2": 0.9848500812383241,
+    "cost_mape": 0.046258358965568395,
+    "hours_mae": 0.1396718229892758
+  },
+  "test_coverage": {
+    "cost": 0.9050658157159952,
+    "hours": 0.9030714000797766
+  },
+  "interval_nominal": 0.9,
+  "quantiles": [
+    0.10531466362691153,
+    0.09209170894606879
+  ],
+  "train_rows": 35036,
+  "training_data": [
+    {
+      "file": "train.parquet",
+      "sha256": "07352a7838602aaf892594b55c7496eb14c46f4bc878e7a0d1a21f4d3cc187ec",
+      "rows": 35036
+    }
+  ],
+  "drift_reference": {
+    "file": "train.parquet",
+    "sha256": "07352a7838602aaf892594b55c7496eb14c46f4bc878e7a0d1a21f4d3cc187ec",
+    "rows": 35036
+  },
+  "synthetic": true,
+  "features": [
+    "brand",
+    "model",
+    "year",
+    "kilometers",
+    "engine",
+    "repair",
+    "symptom",
+    "dtc",
+    "month",
+    "severity",
+    "part",
+    "labor_rate_eur",
+    "parts_price_index"
+  ],
+  "selection": {
+    "rule": "Menor MAE de validaci\u00f3n; empate si la diferencia no supera la desviaci\u00f3n t\u00edpica de la validaci\u00f3n cruzada del mejor; en empate, el modelo serializado m\u00e1s peque\u00f1o",
+    "best_validation": "lightgbm",
+    "tolerance_eur": 0.38149391055272136,
+    "tied": [
+      "xgboost",
+      "lightgbm"
+    ],
+    "winner": "lightgbm"
+  },
+  "candidates": [
+    {
+      "name": "random_forest",
+      "role": "candidate",
+      "run_id": "c6121d4f38dc4195b42f92c105ce6459",
+      "seconds": 8.57,
+      "cv_seconds": 32.18,
+      "cost_mae": 31.910232532844695,
+      "cost_rmse": 48.50663179051945,
+      "cost_r2": 0.97905596466855,
+      "cost_mape": 0.06947547015127517,
+      "hours_mae": 0.1421445846673839,
+      "cv_cost_mae_mean": 20.932995673028984,
+      "cv_cost_mae_std": 0.4510942424159749,
+      "model_uri": "models:/m-cba690d5505f47f08d141707d36c4dbf",
+      "size_bytes": 104992484
+    },
+    {
+      "name": "xgboost",
+      "role": "candidate",
+      "run_id": "8a87d2928d3f4cfba90fd04ab82ee78d",
+      "seconds": 1.06,
+      "cv_seconds": 4.5,
+      "cost_mae": 24.339546920257792,
+      "cost_rmse": 40.02765573050099,
+      "cost_r2": 0.9857380655712766,
+      "cost_mape": 0.048985516011032494,
+      "hours_mae": 0.1409337093248036,
+      "cv_cost_mae_mean": 17.45896073932538,
+      "cv_cost_mae_std": 0.3795061173294029,
+      "model_uri": "models:/m-d36fd9da4f584aeeae7c096eb91a7b55",
+      "size_bytes": 2765350
+    },
+    {
+      "name": "lightgbm",
+      "role": "candidate",
+      "run_id": "4564eedac056469f8316eae555dde3ec",
+      "seconds": 0.65,
+      "cv_seconds": 3.65,
+      "cost_mae": 24.197839991755167,
+      "cost_rmse": 41.0662393598528,
+      "cost_r2": 0.9849883651457894,
+      "cost_mape": 0.047574141407092006,
+      "hours_mae": 0.13924725645880948,
+      "cv_cost_mae_mean": 17.411585792385853,
+      "cv_cost_mae_std": 0.38149391055272136,
+      "model_uri": "models:/m-50be6803c639434eb2d9f00faae8134a",
+      "size_bytes": 1883698
+    }
+  ],
+  "references": [
+    {
+      "name": "median",
+      "role": "reference",
+      "run_id": "abc4af7a617b4112b66d7a0d7b0072ad",
+      "seconds": 0.0,
+      "cv_seconds": 0.05,
+      "cost_mae": 218.36323914713014,
+      "cost_rmse": 368.2406977490695,
+      "cost_r2": -0.2070400858423067,
+      "cost_mape": 0.37527726701498326,
+      "hours_mae": 1.3449476556184317,
+      "cv_cost_mae_mean": 205.9694883209175,
+      "cv_cost_mae_std": 2.9457334224881
+    },
+    {
+      "name": "group_median",
+      "role": "reference",
+      "run_id": "8209694bc4144e0590ecd10a130aa408",
+      "seconds": 0.01,
+      "cv_seconds": 0.05,
+      "cost_mae": 38.35383813662086,
+      "cost_rmse": 61.33347062887464,
+      "cost_r2": 0.9665147763004039,
+      "cost_mape": 0.07764531376027647,
+      "hours_mae": 0.2081430881164107,
+      "cv_cost_mae_mean": 23.703458748993178,
+      "cv_cost_mae_std": 0.48376976821268314
+    },
+    {
+      "name": "ridge",
+      "role": "reference",
+      "run_id": "5d6ca31a0fd044efa1ccf10a38833431",
+      "seconds": 0.05,
+      "cv_seconds": 0.22,
+      "cost_mae": 45.73916938060206,
+      "cost_rmse": 69.2682317530023,
+      "cost_r2": 0.9572903191352282,
+      "cost_mape": 0.10981905228600494,
+      "hours_mae": 0.3103937531657996,
+      "cv_cost_mae_mean": 39.91087297797888,
+      "cv_cost_mae_std": 0.4554975715436657
+    }
+  ],
+  "environment": {
+    "python": "3.13.12",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "scikit-learn": "1.9.1",
+    "pandas": "2.3.3",
+    "numpy": "2.5.4",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.7.0"
+  },
+  "numeric_ranges": {
+    "year": [
+      2004.0,
+      2026.0
+    ],
+    "kilometers": [
+      1217.0,
+      576494.0
+    ],
+    "month": [
+      1.0,
+      12.0
+    ],
+    "severity": [
+      1.0,
+      3.0
+    ],
+    "labor_rate_eur": [
+      36.73,
+      54.78
+    ],
+    "parts_price_index": [
+      0.85294,
+      1.14529
+    ]
+  },
+  "sha256": "19b2f9a7fc24513ef5c1387fbccc5dfb1e2b2ecccb51bc7aa86fec111619ec1b"
+}

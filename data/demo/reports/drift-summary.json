@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-15T22:28:03.367303+00:00",
+  "at": "2026-11-19T21:50:45.493995+00:00",
   "critical_feature": "parts_price_index",
   "ks_pvalue": 0.0,
   "practical_mean_shift": 0.20107067412393276,
@@ -8,5 +8,11 @@
   "retraining_requested": true,
   "reference_rows": 35036,
   "current_rows": 4000,
-  "synthetic": true
+  "synthetic": true,
+  "reference_file": "train.parquet",
+  "reference_model_version": "20261119T215026_2a602815",
+  "window_days": 7,
+  "window_sources": {
+    "simulated": 4000
+  }
 }

@@ -163,7 +163,7 @@ def main():
                 "set",
                 "env",
                 "deployment/champion",
-                "MODEL_VERSION=20261115T222848_1f945185",
+                "MODEL_VERSION=20261119T215206_e3d1574d",
             )
             command(
                 kubectl,

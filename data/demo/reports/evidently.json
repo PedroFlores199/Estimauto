@@ -36,7 +36,7 @@
         "method": "Jensen-Shannon distance",
         "threshold": 0.1
       },
-      "value": 0.0220736272249954
+      "value": 0.022073627224995392
     },
     {
       "id": "9dfbf97070d3c7be7cacf0e82c750aa2",
@@ -47,7 +47,7 @@
         "method": "Jensen-Shannon distance",
         "threshold": 0.1
       },
-      "value": 0.034981925639321454
+      "value": 0.03498192563932144
     },
     {
       "id": "dec739b2f689e71b63ab95bbe2d49568",
@@ -91,7 +91,7 @@
         "method": "Jensen-Shannon distance",
         "threshold": 0.1
       },
-      "value": 0.016002852791052357
+      "value": 0.016002852791052343
     },
     {
       "id": "cc377dffb23f420a175a0fe6895aec9b",
@@ -102,7 +102,7 @@
         "method": "Jensen-Shannon distance",
         "threshold": 0.1
       },
-      "value": 0.015621243392875534
+      "value": 0.01562124339287556
     },
     {
       "id": "290c87bfb85e3f1866e64098c3603be9",
@@ -113,7 +113,7 @@
         "method": "Jensen-Shannon distance",
         "threshold": 0.1
       },
-      "value": 0.008563528763287441
+      "value": 0.008563528763287432
     },
     {
       "id": "bb172f3d97e12dbbb2c77f5e8a622a5f",
