@@ -126,15 +126,24 @@ function stat(label, value) {
   row.append(make('span', label), make('strong', value));
   return row
 }
+const modelNames = {
+  random_forest: 'Random Forest',
+  xgboost: 'XGBoost',
+  lightgbm: 'LightGBM',
+  median: 'Mediana global',
+  group_median: 'Mediana por reparación, marca, pieza y gravedad',
+  ridge: 'Ridge'
+};
 fetch('/api/model').then(r => {
   if (!r.ok) throw Error();
   return r.json()
 }).then(d => {
   $('#connection').textContent = 'Modelo disponible';
   $('#model-card').replaceChildren(stat('Modelo', d.model), stat('Órdenes de entrenamiento', d.train_rows.toLocaleString('es-ES')), stat('Error medio en prueba', euro(d.test_metrics.cost_mae)), stat('Cobertura observada del intervalo', (d.test_coverage.cost * 100).toFixed(1) + ' %'), stat('Datos de origen', 'Sintéticos; generador reproducible'));
-  $('#candidate-table').replaceChildren(...d.candidates.map(item => {
+  $('#candidate-table').replaceChildren(...[...d.candidates, ...(d.references || [])].map(item => {
     const tr = make('tr');
-    tr.append(make('td', item.name), make('td', euro(item.cost_mae)), make('td', item.hours_mae.toFixed(2) + ' h'));
+    const label = (modelNames[item.name] || item.name) + (item.role === 'reference' ? ' (referencia)' : '');
+    tr.append(make('td', label), make('td', euro(item.cost_mae)), make('td', item.hours_mae.toFixed(2) + ' h'));
     return tr
   }))
 }).catch(() => {
