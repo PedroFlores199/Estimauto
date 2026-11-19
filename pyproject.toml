@@ -13,5 +13,4 @@ test=["pytest>=8","ruff>=0.17,<1"]
 [tool.hatch.build.targets.wheel]
 packages=["taller","pipelines","monitoring"]
 [tool.pytest.ini_options]
-asyncio_default_fixture_loop_scope="function"
 testpaths=["tests"]
