@@ -1,6 +1,8 @@
 import argparse
 import json
 import os
+import pickle
+import platform
 import time
 from datetime import UTC, datetime
 from hashlib import sha256
@@ -15,26 +17,62 @@ from lightgbm import LGBMRegressor
 from mlflow.models import infer_signature
 from mlflow.tracking import MlflowClient
 from sklearn.compose import ColumnTransformer
+from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
+from sklearn.linear_model import Ridge
 from sklearn.metrics import (
+    make_scorer,
     mean_absolute_error,
     mean_absolute_percentage_error,
     mean_squared_error,
     r2_score,
 )
+from sklearn.model_selection import KFold, cross_validate
 from sklearn.multioutput import MultiOutputRegressor
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBRegressor
 
 from taller.domain import CATEGORICAL, FEATURES, NUMERIC, TARGETS
 from taller.registry import Registry
 
 from .generate import prepare
+from .references import GroupMedianRegressor
+
+# Los candidatos compiten por producción; las referencias solo miden cuánto aportan.
+CANDIDATES = ["random_forest", "xgboost", "lightgbm"]
+REFERENCES = ["median", "group_median", "ridge"]
+CV_FOLDS = 5
+LIBRARIES = ["scikit-learn", "pandas", "numpy", "xgboost", "lightgbm"]
+
+
+def features(scale=False):
+    numeric = [("impute", SimpleImputer(strategy="median"))]
+    if scale:
+        numeric.append(("scale", StandardScaler()))
+    return ColumnTransformer(
+        [
+            (
+                "cat",
+                OneHotEncoder(handle_unknown="ignore", sparse_output=False),
+                CATEGORICAL,
+            ),
+            ("num", Pipeline(numeric), NUMERIC),
+        ],
+        verbose_feature_names_out=False,
+    )
 
 
 def estimator(name, quick=False):
+    if name == "median":
+        return DummyRegressor(strategy="median")
+    if name == "group_median":
+        return GroupMedianRegressor()
+    if name == "ridge":
+        return Pipeline(
+            [("features", features(scale=True)), ("regressor", Ridge(alpha=1.0))]
+        )
     if name == "random_forest":
         base = RandomForestRegressor(
             n_estimators=35 if quick else 120,
@@ -53,29 +91,23 @@ def estimator(name, quick=False):
             n_jobs=4,
             random_state=42,
         )
-    else:
+    elif name == "lightgbm":
         base = LGBMRegressor(
             n_estimators=50 if quick else 320,
             num_leaves=31,
             learning_rate=0.06,
             n_jobs=4,
             random_state=42,
+            # Mismo resultado con cualquier número de hilos en una misma plataforma.
+            deterministic=True,
+            force_row_wise=True,
             verbosity=-1,
         )
-    preprocessing = ColumnTransformer(
-        [
-            (
-                "cat",
-                OneHotEncoder(handle_unknown="ignore", sparse_output=False),
-                CATEGORICAL,
-            ),
-            ("num", Pipeline([("impute", SimpleImputer(strategy="median"))]), NUMERIC),
-        ],
-        verbose_feature_names_out=False,
-    )
+    else:
+        raise ValueError("Modelo desconocido: " + name)
     return Pipeline(
         [
-            ("features", preprocessing),
+            ("features", features()),
             ("regressor", MultiOutputRegressor(base, n_jobs=1)),
         ]
     )
@@ -91,6 +123,59 @@ def metrics(actual, prediction):
         # Error relativo medio (0,05 = 5 %); ningún coste generado baja de 130 €.
         "cost_mape": float(mean_absolute_percentage_error(cost, predicted_cost)),
         "hours_mae": float(mean_absolute_error(actual[:, 1], prediction[:, 1])),
+    }
+
+
+def cost_mae(actual, prediction):
+    return mean_absolute_error(actual[:, 0], prediction[:, 0])
+
+
+def cross_validated(model, frame):
+    """MAE de coste con validación cruzada de 5 pliegues sobre el entrenamiento."""
+    result = cross_validate(
+        model,
+        frame[FEATURES],
+        frame[TARGETS].to_numpy(),
+        cv=KFold(CV_FOLDS, shuffle=True, random_state=42),
+        scoring=make_scorer(cost_mae, greater_is_better=False),
+    )
+    scores = -result["test_score"]
+    return {
+        "cv_cost_mae_mean": float(scores.mean()),
+        "cv_cost_mae_std": float(scores.std(ddof=1)),
+    }
+
+
+def select(reports):
+    """Elige el candidato que pasará la puerta de promoción.
+
+    Gana el menor MAE de coste en la validación fija. Si otro candidato queda a
+    menos de una desviación típica (la de la validación cruzada del mejor), la
+    diferencia es ruido: se consideran empatados y gana el que ocupa menos, que
+    es el más barato de cargar y servir.
+    """
+    candidates = [r for r in reports if r["role"] == "candidate"]
+    best = min(candidates, key=lambda r: r["cost_mae"])
+    tolerance = best["cv_cost_mae_std"]
+    tied = [r for r in candidates if r["cost_mae"] - best["cost_mae"] <= tolerance]
+    winner = min(tied, key=lambda r: (r["size_bytes"], r["cost_mae"]))
+    return winner, {
+        "rule": "Menor MAE de validación; empate si la diferencia no supera la "
+        "desviación típica de la validación cruzada del mejor; en empate, el "
+        "modelo serializado más pequeño",
+        "best_validation": best["name"],
+        "tolerance_eur": tolerance,
+        "tied": [r["name"] for r in tied],
+        "winner": winner["name"],
+    }
+
+
+def environment():
+    return {
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        **{package: version(package) for package in LIBRARIES},
     }
 
 
@@ -110,6 +195,7 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
             [sets["train"], pd.read_parquet(extra_data)], ignore_index=True
         )
     validation_sha = sha256((data / "validation.parquet").read_bytes()).hexdigest()
+    runtime = environment()
     mlflow.set_tracking_uri(
         os.getenv(
             "MLFLOW_TRACKING_URI",
@@ -124,53 +210,73 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
     mlflow.set_experiment("TallerMLOps")
     reports = []
     trained = {}
-    for name in ["random_forest", "xgboost", "lightgbm"]:
+    for name in REFERENCES + CANDIDATES:
+        role = "candidate" if name in CANDIDATES else "reference"
         with mlflow.start_run(
             run_name=name + ("-market-shift" if extra_data else "-baseline")
         ) as run:
+            mlflow.set_tags(
+                {
+                    "role": role,
+                    "platform": runtime["platform"],
+                    "python_version": runtime["python"],
+                }
+            )
             model = estimator(name, quick)
             tick = time.perf_counter()
+            cv = cross_validated(model, sets["train"])
+            cv_seconds = time.perf_counter() - tick
+            tick = time.perf_counter()
             model.fit(sets["train"][FEATURES], sets["train"][TARGETS].to_numpy())
+            seconds = time.perf_counter() - tick
             validation = model.predict(sets["validation"][FEATURES])
             score = metrics(sets["validation"][TARGETS].to_numpy(), validation)
             mlflow.log_params(
                 {
                     "candidate": name,
+                    "role": role,
                     "train_rows": len(sets["train"]),
                     "validation_sha256": validation_sha,
+                    "cv_folds": CV_FOLDS,
                     "synthetic": True,
                     "quick": quick,
                     "market_shift_training": bool(extra_data),
                 }
             )
-            mlflow.log_metrics(score)
-            signature = infer_signature(
-                sets["validation"][FEATURES].head(2),
-                model.predict(sets["validation"][FEATURES].head(2)),
-            )
-            info = mlflow.sklearn.log_model(
-                model,
-                name="model",
-                serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
-                signature=signature,
-                input_example=sets["validation"][FEATURES].head(2),
-                registered_model_name="TallerRepairEstimator",
-                pip_requirements=[
-                    f"{package}=={version(package)}"
-                    for package in ["scikit-learn", "pandas", "xgboost", "lightgbm"]
-                ],
-            )
+            mlflow.log_metrics({**score, **cv})
             report = {
                 "name": name,
+                "role": role,
                 "run_id": run.info.run_id,
-                "model_uri": info.model_uri,
-                "seconds": round(time.perf_counter() - tick, 2),
+                "seconds": round(seconds, 2),
+                "cv_seconds": round(cv_seconds, 2),
                 **score,
+                **cv,
             }
+            if role == "candidate":
+                signature = infer_signature(
+                    sets["validation"][FEATURES].head(2),
+                    model.predict(sets["validation"][FEATURES].head(2)),
+                )
+                info = mlflow.sklearn.log_model(
+                    model,
+                    name="model",
+                    serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
+                    signature=signature,
+                    input_example=sets["validation"][FEATURES].head(2),
+                    registered_model_name="TallerRepairEstimator",
+                    pip_requirements=[
+                        f"{package}=={version(package)}"
+                        for package in ["scikit-learn", "pandas", "xgboost", "lightgbm"]
+                    ],
+                )
+                report["model_uri"] = info.model_uri
+                report["size_bytes"] = len(pickle.dumps(model))
+                mlflow.log_metric("size_bytes", report["size_bytes"])
+                trained[name] = model
             reports.append(report)
-            trained[name] = model
             print(json.dumps(report), flush=True)
-    winner = min(reports, key=lambda r: r["cost_mae"])
+    winner, selection = select(reports)
     model = trained[winner["name"]]
     calibration_prediction = model.predict(sets["calibration"][FEATURES])
     actual = sets["calibration"][TARGETS].to_numpy()
@@ -199,7 +305,10 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
         "train_rows": len(sets["train"]),
         "synthetic": True,
         "features": FEATURES,
-        "candidates": reports,
+        "selection": selection,
+        "candidates": [r for r in reports if r["role"] == "candidate"],
+        "references": [r for r in reports if r["role"] == "reference"],
+        "environment": runtime,
     }
     metadata["numeric_ranges"] = {
         name: [float(sets["train"][name].min()), float(sets["train"][name].max())]
@@ -224,6 +333,7 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
         json.dumps(
             {
                 "winner": winner["name"],
+                "selection": selection,
                 "promoted": promoted,
                 "version": metadata["version"],
                 "test": test_score,
