@@ -32,7 +32,7 @@ prediction_log = (
     if os.getenv("PREDICTION_LOG_DIR")
     else None
 )
-app = FastAPI(title="TallerMLOps", version="1.0.0")
+app = FastAPI(title="Estimauto", version="1.0.0")
 STATIC = Path(__file__).parent / "static"
 STATIC.mkdir(exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

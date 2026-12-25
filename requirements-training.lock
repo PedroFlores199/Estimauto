@@ -576,7 +576,7 @@ dynaconf==3.3.5 \
 evidently==0.7.23 \
     --hash=sha256:90ed736a85581c46410647dd3c1c957531c77231bb415e1021512238b12d5870 \
     --hash=sha256:dbba5537a644f3401b8a393008cd126e304bcf939a070a7c4399bcc5b97061f6
-    # via taller-mlops
+    # via estimauto
 faker==40.54.0 \
     --hash=sha256:2dd88ee8cb63a9149e19ef48bdd73879bc3854d8ba2d6c1535e902a762e603f7 \
     --hash=sha256:38fba73e32699a9f1071724d67e5a66a84bf057987cffb27c9d0c979fda3f135
@@ -586,13 +586,13 @@ fastapi==0.163.1 \
     --hash=sha256:68f2d8050f5c3583121c0d203046cc7def5c16a7d6c43a0e7707a8ea610fe2d3
     # via
     #   mlflow-skinny
-    #   taller-mlops
+    #   estimauto
 filelock==3.32.7 \
     --hash=sha256:37b8a3d9811b0f9aef7e5ec5c71bb320de52df51e6ca9bcd6f5ad81187660da7 \
     --hash=sha256:65ff0d0190ea42038b32bda4b77834fb05be2cad4c5b9b01aa4dfb3614536e52
     # via
     #   iterative-telemetry
-    #   taller-mlops
+    #   estimauto
 flask==3.1.3 \
     --hash=sha256:0ef0e52b8a9cd932855379197dd8f94047b359ca0a78695144304cb45f87c9eb \
     --hash=sha256:f4bcbefc124291925f1a26446da31a5178f9483862233b23c0c96a20701f670c
@@ -881,7 +881,7 @@ httpx==0.28.1 \
     --hash=sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad
     # via
     #   litestar
-    #   taller-mlops
+    #   estimauto
 huey==3.5.4 \
     --hash=sha256:328f5a2dd1406621e5edb17d45655ae232ad9f32c0795ca8dc0bfc121dd7b30c \
     --hash=sha256:a3b68953fc62fbbbfe15cd6c48bef9d8072a267234c647121c31ec466e35e8e8
@@ -920,7 +920,7 @@ joblib==1.6.0 \
     # via
     #   nltk
     #   scikit-learn
-    #   taller-mlops
+    #   estimauto
 kiwisolver==1.5.1 \
     --hash=sha256:007a5553dfc4f4e8d184f588a0200e2cd4b63a59cc8796df3c39909e679dc7a0 \
     --hash=sha256:0324cd2567259b7a095f6cf18a52b0ffc6f3de9e69528ff1bc0e7a37bd43ff1a \
@@ -1037,7 +1037,7 @@ lightgbm==4.7.0 \
     --hash=sha256:dfc1cfe8e760387be1e7ba7a214688be21fdff96e4ed9749188f83e1877c2477 \
     --hash=sha256:f42d1e5b32b6f170e606d7c689c6165671da98d7bf37f1addec2623efc8740c9 \
     --hash=sha256:f8e20f682c9aabd000bcf4a7ed8aa6f473c1adfecccae34ec24e823d156f4af0
-    # via taller-mlops
+    # via estimauto
 litestar==2.25.0 \
     --hash=sha256:7fad91fcd89367fcd26534ab19b6b05763cc67ab9574baa914546089e1ed1fb4 \
     --hash=sha256:ff16470b6aa3031ea3210bbb474b00b24c636ddfe8e0ee3d09c85aff3058a93f
@@ -1218,7 +1218,7 @@ mdurl==0.1.2 \
 mlflow==3.18.0 \
     --hash=sha256:04e912d5b154b417c5930ba47ef3dc2f74738fb3ba93e3d70499955ec8884540 \
     --hash=sha256:be7d84ba0d0b12392f5b53260cdb3e6d7b7ef4b80c29da90a89b5a1f6db7102f
-    # via taller-mlops
+    # via estimauto
 mlflow-skinny==3.18.0 \
     --hash=sha256:2653292a390d399ee2dd49e81380a89b16265a05747eb5ea0e6c1b7987e398dd \
     --hash=sha256:93715e152061e0ecabcc9aa70330b296141a806de9da6b2c29cff8703b00608f
@@ -1527,7 +1527,7 @@ numpy==2.5.4 \
     #   shap
     #   skops
     #   statsmodels
-    #   taller-mlops
+    #   estimauto
     #   xgboost
     #   xgboost-cpu
 opentelemetry-api==1.45.2 \
@@ -1610,7 +1610,7 @@ pandas==2.3.3 \
     #   mlflow
     #   shap
     #   statsmodels
-    #   taller-mlops
+    #   estimauto
 patsy==1.0.3 \
     --hash=sha256:79ebf4c93ff4d296e58a9d5be2b2ee31bd49d737cf11d70ffbd8a44b2de42e65 \
     --hash=sha256:d3dbebe8fd5f46e29912d030b63c6268647b59bf788a99e2af28a30234cf357c
@@ -1701,7 +1701,7 @@ prettytable==3.18.0 \
 prometheus-client==0.26.0 \
     --hash=sha256:04a91bcf94e2cf74a44a1a874d651a2e853ed354b6e822f3b7487751465d5c2b \
     --hash=sha256:fa93d06737aa02bacd05794768508bb97d2fbee28cb3bca04eaae92f0ca953d6
-    # via taller-mlops
+    # via estimauto
 propcache==0.5.4 \
     --hash=sha256:02c0a34f16889cf800f10f0247a564d8ce6eeab6ffcd7c87198f769067eb8432 \
     --hash=sha256:03969626faf0783a592dfa17e28eac06018bd0b44dafae6943d53b92421a7f72 \
@@ -1871,7 +1871,7 @@ pyarrow==26.0.1 \
     # via
     #   mlflow
     #   pandas
-    #   taller-mlops
+    #   estimauto
 pyasn1==0.6.5 \
     --hash=sha256:4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587 \
     --hash=sha256:6b11616a6bcf3a40e635f082bb232fa57b5e0dd7f517bd7ddd69ec3794508a47
@@ -2244,7 +2244,7 @@ scikit-learn==1.9.1 \
     #   mlflow
     #   shap
     #   skops
-    #   taller-mlops
+    #   estimauto
 scipy==1.18.1 \
     --hash=sha256:011413b7426b75012840e35649e00fe0a2c3bae89fed433876e3a99251572efc \
     --hash=sha256:0ac49ea97594532dd44b7136094d35f5440fa06e6d9c6384a74c01764df388c5 \
@@ -2345,7 +2345,7 @@ shap==0.54.1 \
     --hash=sha256:e6ac3ef69d44753d7030b0df41977cdbe44bd59c405e6c0f036399931b671232 \
     --hash=sha256:f0eb821c206a74eb5bfeef72976f230e01c9b6b176dee8996bd9639dbd263b38 \
     --hash=sha256:f4842232639ec9717f63e9088e81955359fc78f9998b86c707bcbb6cb79f44f1
-    # via taller-mlops
+    # via estimauto
 shellingham==1.5.4 \
     --hash=sha256:7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686 \
     --hash=sha256:8dbca0739d487e5bd35ab3ca4b36e11c4078f3a234bfce294b0a0291363404de
@@ -2659,7 +2659,7 @@ uvicorn==0.54.0 \
     # via
     #   evidently
     #   mlflow-skinny
-    #   taller-mlops
+    #   estimauto
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32' \
     --hash=sha256:090865d8ce7a03986755a3ce711b7dd0d4b44eb14ab74368b717f3fad1180208 \
     --hash=sha256:098a85e1393ef5202767b7e5fb41a32cd8bd81e6ee4af364c179801c4aa3f6d4 \
@@ -3018,12 +3018,12 @@ xgboost==3.4.1 ; sys_platform != 'linux' \
     --hash=sha256:6968a4c71efdfa859df0dfcad0d99211c95c28c4ffd6aecff46efff77d18026a \
     --hash=sha256:a7afd7dbace0951c93aa85ffe046e54bc40893f5b51cd3e7991eb157bf9c7c7c \
     --hash=sha256:e9312b30e5679d27c1d8b9ee97e092b964d960a672d5d406d9fb3cd0845c9797
-    # via taller-mlops
+    # via estimauto
 xgboost-cpu==3.4.1 ; sys_platform == 'linux' \
     --hash=sha256:1f16331f5c6beb2b40fbd4bf2834333062d93c9eb38b76186a5c206841dc1809 \
     --hash=sha256:47b81860b18056f9425b34fe2905343bc7ee0118122ae09cf2e31c305ed49877 \
     --hash=sha256:ee0b249eaa962837cdc4e67adfec54567bfe7386337f3c3a3ce5d68909492e81
-    # via taller-mlops
+    # via estimauto
 yarl==1.25.1 \
     --hash=sha256:0136d640dfa9b0523853e411430a99f8a91eca85774c6420285a33b755bc6de3 \
     --hash=sha256:03dd38de09bc213e9a8b29761eec33ee1d5318dac0e49d8af36e4d27830e23a7 \

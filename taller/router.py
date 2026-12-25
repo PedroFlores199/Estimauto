@@ -57,7 +57,7 @@ async def lifespan(app):
         yield
 
 
-app = FastAPI(title="TallerMLOps traffic router", lifespan=lifespan)
+app = FastAPI(title="Estimauto traffic router", lifespan=lifespan)
 
 
 @app.get("/health")

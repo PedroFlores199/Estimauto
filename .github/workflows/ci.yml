@@ -20,7 +20,7 @@ jobs:
       - run: uv run python -m pipelines.generate --folder /tmp/taller-data --count 5000
       - run: uv run python -m pipelines.train --data /tmp/taller-data --artifacts /tmp/taller-artifacts --quick
       - run: uv run python -m pipelines.check_training /tmp/taller-artifacts/latest-training.json
-      - run: docker build --target serving -t taller-mlops:ci .
+      - run: docker build --target serving -t estimauto:ci .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

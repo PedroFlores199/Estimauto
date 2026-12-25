@@ -1,9 +1,9 @@
 # Canary y actualización en Kind
 
-Requiere Docker, Kind, kubectl y el entorno Python del proyecto. Utiliza un cluster local llamado `taller-mlops`, un kubeconfig nuevo y separado, y localhost:5110. No cambia el contexto habitual de kubectl.
+Requiere Docker, Kind, kubectl y el entorno Python del proyecto. Utiliza un cluster local llamado `estimauto`, un kubeconfig nuevo y separado, y localhost:5110. No cambia el contexto habitual de kubectl.
 
 ```sh
-docker build --target serving -t taller-mlops:demo .
+docker build --target serving -t estimauto:demo .
 uv run python scripts/kind_demo.py --kubeconfig artifacts/kubeconfig-demo
 ```
 
@@ -15,4 +15,4 @@ El informe incluye distribución, respaldos utilizados, solicitudes durante el c
 
 Análisis del canary: el router publica en `/metrics` cada intento de predicción por carril y resultado, también los que acaban en el respaldo, y su latencia; la API etiqueta sus métricas con la versión del modelo. Con el cluster en marcha, `uv run python -m taller.canary --metrics-url http://127.0.0.1:5110/metrics --percent 10` aplica un criterio fijado de antemano: espera a 1.000 intentos del challenger; si su tasa de errores supera la del champion en más de 0,1 puntos o su p95 de latencia es más de un 20 % mayor, propone volver a `CHALLENGER_PERCENT=0`; si no, subir al 50 % y después al 100 %. Imprime la orden `kubectl` y no la ejecuta. Mide la salud del servicio, no el error en euros, que solo se conoce cuando llegan las facturas. Con la cabecera `X-Client-ID`, cada cliente queda siempre en el mismo carril; sin ella, el reparto es por `X-Request-ID`, es decir, por petición.
 
-El script elimina su cluster al terminar, incluso si falla una comprobación. Para inspeccionarlo, añadir `--keep`. Limpieza posterior: `kind delete cluster --name taller-mlops`, utilizando el kubeconfig separado. No reutilizar un kubeconfig existente con este script.
+El script elimina su cluster al terminar, incluso si falla una comprobación. Para inspeccionarlo, añadir `--keep`. Limpieza posterior: `kind delete cluster --name estimauto`, utilizando el kubeconfig separado. No reutilizar un kubeconfig existente con este script.
