@@ -227,12 +227,12 @@ def train(data_folder, artifact_folder, extra_data=None, quick=False):
             "sqlite:///" + str((artifacts / "mlflow.db").resolve()),
         )
     )
-    if mlflow.get_experiment_by_name("TallerMLOps") is None:
+    if mlflow.get_experiment_by_name("Estimauto") is None:
         mlflow.create_experiment(
-            "TallerMLOps",
+            "Estimauto",
             artifact_location=(artifacts / "mlflow-runs").resolve().as_uri(),
         )
-    mlflow.set_experiment("TallerMLOps")
+    mlflow.set_experiment("Estimauto")
     # Con qué datos se entrenó y validó cada ejecución, identificados por su huella.
     datasets = [
         (

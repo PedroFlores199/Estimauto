@@ -72,16 +72,14 @@ def main():
             "create",
             "cluster",
             "--name",
-            "taller-mlops",
+            "estimauto",
             "--config",
             str(config_path),
             "--wait",
             "180s",
         )
         created = True
-        command(
-            kind, "load", "docker-image", "taller-mlops:demo", "--name", "taller-mlops"
-        )
+        command(kind, "load", "docker-image", "estimauto:demo", "--name", "estimauto")
         command(kubectl, "apply", "-f", str(ROOT / "k8s/deployment.yaml"))
         for deployment in ["champion", "challenger", "router"]:
             command(
@@ -216,7 +214,7 @@ def main():
             )
     finally:
         if created and not args.keep:
-            command(kind, "delete", "cluster", "--name", "taller-mlops")
+            command(kind, "delete", "cluster", "--name", "estimauto")
 
 
 if __name__ == "__main__":

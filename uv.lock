@@ -3360,7 +3360,7 @@ wheels = [
 ]
 
 [[package]]
-name = "taller-mlops"
+name = "estimauto"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [

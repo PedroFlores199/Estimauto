@@ -1,4 +1,4 @@
-# TallerMLOps
+# Estimauto
 
 Estimador de reparaciones que muestra el importe, un intervalo orientativo y los factores que lo explican. Incluye el ciclo completo del modelo: entrenamiento, seguimiento, detección de cambios, reentrenamiento y despliegue gradual.
 

@@ -2,7 +2,7 @@
 requires=["hatchling"]
 build-backend="hatchling.build"
 [project]
-name="taller-mlops"
+name="estimauto"
 version="1.0.0"
 description="Estimación de reparaciones y ciclo de vida de modelos con datos sintéticos"
 requires-python=">=3.12"
